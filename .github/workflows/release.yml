@@ -1,0 +1,42 @@
+---
+name: release
+"on":
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx install --include-deps ansible-lint
+      - run: ansible-galaxy collection install community.general
+      - run: ansible-lint
+      - run: shellcheck instalar.sh scripts/*.sh files/tema-por-hora
+
+  publicar:
+    needs: revisar
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency: publicar
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Crear la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(scripts/version.sh)
+          if [ -z "$version" ]; then echo "No hay cambios nuevos."; exit 0; fi
+          anterior=$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)
+          if [ -n "$anterior" ]; then
+            scripts/novedades.sh "$anterior" HEAD > notas.md
+          else
+            echo "Primera versión." > notas.md
+          fi
+          gh release create "$version" --target "$GITHUB_SHA" --title "$version" --notes-file notas.md

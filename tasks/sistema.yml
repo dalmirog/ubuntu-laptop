@@ -1,0 +1,90 @@
+---
+- name: Instalar lo que necesita Ansible
+  ansible.builtin.apt:
+    name: [curl, gnupg, locales, python3-psutil, python3-gi, dconf-cli, dbus-bin, rfkill, bluez, unattended-upgrades]
+    update_cache: true
+    cache_valid_time: 3600
+    lock_timeout: 600
+
+- name: Bajar las claves de Anthropic
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+    force: false
+  loop: &claves
+    - {url: "https://downloads.claude.ai/claude-desktop/key.asc", dest: /usr/share/keyrings/claude-desktop-archive-keyring.asc}
+    - {url: "https://downloads.claude.ai/keys/claude-code.asc", dest: /etc/apt/keyrings/claude-code.asc}
+  loop_control:
+    label: "{{ item.dest }}"
+  tags: [externo]
+
+- name: Comprobar que las claves sean de Anthropic
+  ansible.builtin.command:
+    argv: [gpg, --show-keys, --with-colons, "{{ item.dest }}"]
+  register: clave
+  changed_when: false
+  failed_when: >-
+    clave.rc != 0 or
+    (clave.stdout | regex_findall('(?m)^fpr:+([0-9A-F]{40}):') | first | default(''))
+    != '31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE'
+  loop: *claves
+  loop_control:
+    label: "{{ item.dest }}"
+  tags: [externo]
+
+- name: Agregar los repositorios de Anthropic
+  ansible.builtin.copy:
+    dest: "/etc/apt/sources.list.d/{{ item.nombre }}.list"
+    content: "{{ item.linea }}\n"
+    mode: "0644"
+    force: false   # el paquete de claude-desktop administra después su propio archivo
+  loop:
+    - nombre: claude-desktop
+      linea: >-
+        deb [arch=amd64,arm64 signed-by=/usr/share/keyrings/claude-desktop-archive-keyring.asc]
+        https://downloads.claude.ai/claude-desktop/apt/stable stable main
+    - nombre: claude-code
+      linea: >-
+        deb [signed-by=/etc/apt/keyrings/claude-code.asc]
+        https://downloads.claude.ai/claude-code/apt/stable stable main
+  loop_control:
+    label: "{{ item.nombre }}"
+  tags: [externo]
+
+- name: Leer los repositorios nuevos
+  ansible.builtin.apt:
+    update_cache: true
+    lock_timeout: 600
+  changed_when: false
+  tags: [externo]
+
+- name: Actualizar el sistema
+  ansible.builtin.apt:
+    upgrade: dist
+    lock_timeout: 600
+  tags: [actualizar]
+
+- name: Generar los formatos regionales
+  community.general.locale_gen:
+    name: "{{ locale_formatos }}"
+
+- name: Usar hoja A4 y sistema métrico
+  ansible.builtin.lineinfile:
+    path: /etc/default/locale
+    regexp: "^{{ item }}="
+    line: "{{ item }}={{ locale_formatos }}"
+    create: true
+    mode: "0644"
+  loop: [LC_PAPER, LC_MEASUREMENT]
+
+- name: Poner la zona horaria
+  community.general.timezone:
+    name: "{{ zona_horaria }}"
+  tags: [systemd]
+
+- name: Instalar el comando actualizar
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/instalar.sh"
+    dest: /usr/local/bin/actualizar
+    mode: "0755"

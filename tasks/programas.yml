@@ -1,0 +1,45 @@
+---
+- name: Instalar los programas
+  ansible.builtin.apt:
+    name: "{{ paquetes }}"
+    lock_timeout: 600
+
+- name: Ver qué paquetes ya están instalados
+  ansible.builtin.package_facts:
+
+- name: Instalar Google Chrome
+  ansible.builtin.apt:
+    deb: https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+    lock_timeout: 600
+  when: "'google-chrome-stable' not in ansible_facts.packages"   # después se actualiza solo con apt
+  tags: [externo]
+
+- name: Sacar los programas que no van
+  ansible.builtin.apt:
+    name: "{{ paquetes_a_quitar }}"
+    state: absent
+    lock_timeout: 600
+
+- name: Sacar los snaps que no van
+  community.general.snap:
+    name: "{{ snaps_a_quitar }}"
+    state: absent
+  tags: [snap]
+
+- name: Instalar los snaps
+  community.general.snap:
+    name: "{{ snaps }}"
+  tags: [snap]
+
+# Cowork, dentro de Claude Desktop, corre en una máquina virtual.
+- name: Permitir que el usuario use la virtualización
+  ansible.builtin.user:
+    name: "{{ usuario }}"
+    groups: kvm
+    append: true
+
+- name: Cargar al arrancar el módulo que usa Cowork
+  ansible.builtin.copy:
+    dest: /etc/modules-load.d/vhost_vsock.conf
+    content: "vhost_vsock\n"
+    mode: "0644"

@@ -1,0 +1,38 @@
+---
+- name: Encender el servicio de Bluetooth
+  ansible.builtin.systemd_service:
+    name: bluetooth
+    enabled: true
+    state: started
+  tags: [systemd]
+
+- name: Ver si el Bluetooth está bloqueado
+  ansible.builtin.command: rfkill --noheadings --output SOFT list bluetooth
+  register: bloqueo
+  changed_when: false
+  tags: [systemd]
+
+- name: Desbloquear el Bluetooth
+  ansible.builtin.command: rfkill unblock bluetooth
+  when: bloqueo.stdout_lines | map('trim') | select('equalto', 'blocked') | list | length > 0
+  changed_when: true
+  tags: [systemd]
+
+- name: Buscar el adaptador de Bluetooth
+  ansible.builtin.find:
+    paths: /sys/class/bluetooth
+    patterns: "hci*"
+    file_type: any
+  register: adaptador
+  until: adaptador.matched > 0
+  retries: 5
+  delay: 2
+  failed_when: false
+  tags: [systemd]
+
+- name: Avisar si no hay adaptador
+  ansible.builtin.assert:
+    that: adaptador.matched > 0
+    fail_msg: "No aparece el Bluetooth. En la BIOS: Security, I/O Port Access, Bluetooth en Enabled."
+    success_msg: "Bluetooth listo."
+  tags: [systemd]

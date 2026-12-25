@@ -1,0 +1,103 @@
+---
+- name: Crear las carpetas del usuario
+  ansible.builtin.file:
+    path: "{{ casa }}/{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - .local/share/applications
+    - .local/bin
+    - .config
+    - .config/systemd
+    - .config/systemd/user
+
+- name: Crear los accesos web
+  ansible.builtin.template:
+    src: acceso-web.desktop.j2
+    dest: "{{ casa }}/.local/share/applications/{{ item.id }}.desktop"
+    mode: "0644"
+  loop: "{{ accesos_web }}"
+  loop_control:
+    label: "{{ item.nombre }}"
+
+- name: Elegir los programas predeterminados
+  community.general.ini_file:
+    path: "{{ casa }}/.config/mimeapps.list"
+    section: Default Applications
+    option: "{{ item.key }}"
+    value: "{{ item.value }}"
+    no_extra_spaces: true
+    mode: "0644"
+  loop: "{{ predeterminados | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Aplicar las preferencias del escritorio
+  community.general.dconf:
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+  loop: "{{ dconf | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Buscar los programas que se pueden poner en la barra
+  ansible.builtin.find:
+    paths:
+      - "{{ casa }}/.local/share/applications"
+      - /usr/share/applications
+      - /var/lib/snapd/desktop/applications
+    patterns: "*.desktop"
+    file_type: any
+  register: lanzadores
+
+- name: Buscar el icono de Claude
+  ansible.builtin.command:
+    argv: [dpkg-query, --listfiles, claude-desktop]
+  register: archivos_claude
+  changed_when: false
+  failed_when: false
+
+- name: Elegir los iconos de la barra
+  community.general.dconf:
+    key: /org/gnome/shell/favorite-apps
+    value: "{{ (barra | select('in', instalados) | list + claude) | string }}"
+  vars:
+    instalados: "{{ lanzadores.files | map(attribute='path') | map('basename') | list }}"
+    claude: >-
+      {{ archivos_claude.stdout_lines | default([])
+         | select('match', '^/usr/share/applications/[^/]+\.desktop$')
+         | map('basename') | list }}
+
+- name: Instalar el cambio de tema por hora
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ casa }}/{{ item.dest }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - {src: tema-por-hora, dest: .local/bin/tema-por-hora, mode: "0755"}
+    - {src: tema-por-hora.service, dest: .config/systemd/user/tema-por-hora.service, mode: "0644"}
+    - {src: tema-por-hora.timer, dest: .config/systemd/user/tema-por-hora.timer, mode: "0644"}
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Activar el cambio de tema al iniciar sesión
+  ansible.builtin.systemd_service:
+    name: tema-por-hora.service
+    scope: user
+    enabled: true
+    daemon_reload: true
+  tags: [systemd]
+
+- name: Activar el cambio de tema a las 7 y a las 19
+  ansible.builtin.systemd_service:
+    name: tema-por-hora.timer
+    scope: user
+    enabled: true
+    state: started
+  tags: [systemd]
+
+- name: Poner el tema que toca ahora
+  ansible.builtin.command: "{{ casa }}/.local/bin/tema-por-hora"
+  register: tema
+  changed_when: "'cambio' in tema.stdout"
+  tags: [systemd]

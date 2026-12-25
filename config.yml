@@ -1,0 +1,74 @@
+---
+# Todo lo que se suele querer cambiar está acá.
+
+paquetes:
+  - libreoffice
+  - libreoffice-gnome
+  - hunspell-es
+  - papers            # ver y completar PDF
+  - xournalpp         # firmar PDF
+  - vlc
+  - qbittorrent
+  - remmina           # escritorio remoto a Windows
+  - remmina-plugin-rdp
+  - gstreamer1.0-libav
+  - gstreamer1.0-plugins-ugly
+  - claude-desktop
+  - claude-code
+
+snaps:
+  - spotify
+
+paquetes_a_quitar:
+  - thunderbird
+  - rhythmbox
+
+snaps_a_quitar:
+  - thunderbird
+
+zona_horaria: America/Argentina/Buenos_Aires
+locale_formatos: es_AR.UTF-8   # hoja A4 y sistema métrico; el idioma no cambia
+
+# Accesos que abren en su propia ventana de Chrome.
+accesos_web:
+  - {id: google-drive-web, nombre: Google Drive, url: "https://drive.google.com/", icono: folder-remote}
+  - {id: google-docs-web, nombre: Google Docs, url: "https://docs.google.com/document/", icono: x-office-document}
+  - {id: icloud-web, nombre: iCloud, url: "https://www.icloud.com/", icono: weather-overcast}
+
+# Iconos de la barra, en orden. Los que no estén instalados se saltean.
+barra:
+  - google-chrome.desktop
+  - org.gnome.Nautilus.desktop
+  - google-drive-web.desktop
+  - google-docs-web.desktop
+  - icloud-web.desktop
+  - libreoffice-writer.desktop
+  - spotify_spotify.desktop
+  - vlc.desktop
+  - org.qbittorrent.qBittorrent.desktop
+  - org.remmina.Remmina.desktop
+  - org.gnome.Settings.desktop
+
+# Preferencias del escritorio, en formato GVariant.
+dconf:
+  # Doble clic para abrir archivos y carpetas
+  /org/gnome/nautilus/preferences/click-policy: "'double'"
+  # Touchpad: tocar es clic, con dos dedos es clic derecho
+  /org/gnome/desktop/peripherals/touchpad/tap-to-click: "true"
+  /org/gnome/desktop/peripherals/touchpad/click-method: "'fingers'"
+  /org/gnome/desktop/peripherals/touchpad/two-finger-scrolling-enabled: "true"
+  # Inglés internacional: ~ y n da ñ, ' y vocal da el acento
+  /org/gnome/desktop/input-sources/sources: "[('xkb', 'us+intl')]"
+
+predeterminados:
+  x-scheme-handler/http: google-chrome.desktop
+  x-scheme-handler/https: google-chrome.desktop
+  text/html: google-chrome.desktop
+  x-scheme-handler/magnet: org.qbittorrent.qBittorrent.desktop
+  application/x-bittorrent: org.qbittorrent.qBittorrent.desktop
+  video/mp4: vlc.desktop
+  video/x-matroska: vlc.desktop
+  video/x-msvideo: vlc.desktop
+  video/quicktime: vlc.desktop
+  video/webm: vlc.desktop
+  video/mpeg: vlc.desktop

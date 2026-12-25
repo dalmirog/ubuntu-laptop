@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Claro de 7 a 19, oscuro el resto. Conserva el color de acento.
+set -euo pipefail
+clave=org.gnome.desktop.interface
+actual=$(gsettings get $clave gtk-theme | tr -d "'")
+base=${actual%-dark}
+hora=$((10#$(date +%H)))
+if (( hora >= 7 && hora < 19 )); then
+  esquema=default tema=$base
+else
+  esquema=prefer-dark tema=$base-dark
+fi
+if [[ $actual != "$tema" || $(gsettings get $clave color-scheme) != "'$esquema'" ]]; then
+  gsettings set $clave color-scheme "$esquema"
+  gsettings set $clave gtk-theme "$tema"
+  echo cambio
+fi

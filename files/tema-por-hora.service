@@ -1,0 +1,10 @@
+[Unit]
+Description=Tema claro u oscuro segun la hora
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/tema-por-hora
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,53 @@
+---
+- name: Preparar la laptop
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  vars_files:
+    - config.yml
+
+  pre_tasks:
+    - name: Verificar que sea Ubuntu 26.04 de 64 bits, como root y con un usuario
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '26.04'
+          - ansible_facts.architecture == 'x86_64'
+          - ansible_facts.user_uid == 0
+          - usuario is defined
+          - usuario != 'root'
+        fail_msg: Corré instalar.sh con el usuario de la laptop, en Ubuntu 26.04.
+
+    - name: Buscar los datos del usuario
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ usuario }}"
+
+    - name: Guardar carpeta personal y sesión del usuario
+      ansible.builtin.set_fact:
+        casa: "{{ ansible_facts.getent_passwd[usuario][4] }}"
+        sesion:
+          XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.getent_passwd[usuario][1] }}"
+          DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ ansible_facts.getent_passwd[usuario][1] }}/bus"
+
+  tasks:
+    - name: Sistema y repositorios
+      ansible.builtin.import_tasks: tasks/sistema.yml
+      tags: [sistema]
+
+    - name: Programas
+      ansible.builtin.import_tasks: tasks/programas.yml
+      tags: [programas]
+
+    - name: Escritorio del usuario
+      become: true
+      become_user: "{{ usuario }}"
+      environment: "{{ sesion }}"
+      tags: [escritorio]
+      block:
+        - name: Configurar el escritorio
+          ansible.builtin.import_tasks: tasks/escritorio.yml
+
+    - name: Bluetooth
+      ansible.builtin.import_tasks: tasks/bluetooth.yml
+      tags: [bluetooth]

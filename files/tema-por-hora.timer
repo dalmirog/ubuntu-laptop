@@ -1,0 +1,9 @@
+[Unit]
+Description=Cambia el tema a las 7 y a las 19
+
+[Timer]
+OnCalendar=*-*-* 07,19:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
