@@ -59,6 +59,8 @@ dconf:
   /org/gnome/desktop/peripherals/touchpad/two-finger-scrolling-enabled: "true"
   # Inglés internacional: ~ y n da ñ, ' y vocal da el acento
   /org/gnome/desktop/input-sources/sources: "[('xkb', 'us+intl')]"
+  # Enchufada no se suspende sola. Con batería, o al cerrar la tapa, sí.
+  /org/gnome/settings-daemon/plugins/power/sleep-inactive-ac-type: "'nothing'"
 
 predeterminados:
   x-scheme-handler/http: google-chrome.desktop
