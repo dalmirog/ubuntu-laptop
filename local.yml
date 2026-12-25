@@ -31,13 +31,25 @@
           DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ ansible_facts.getent_passwd[usuario][1] }}/bus"
 
   tasks:
+    - name: "Etapa 1/4: Actualizando el sistema"
+      ansible.builtin.meta: noop
+      tags: [sistema]
+
     - name: Sistema y repositorios
       ansible.builtin.import_tasks: tasks/sistema.yml
       tags: [sistema]
 
+    - name: "Etapa 2/4: Instalando los programas"
+      ansible.builtin.meta: noop
+      tags: [programas]
+
     - name: Programas
       ansible.builtin.import_tasks: tasks/programas.yml
       tags: [programas]
+
+    - name: "Etapa 3/4: Configurando el escritorio"
+      ansible.builtin.meta: noop
+      tags: [escritorio]
 
     - name: Escritorio del usuario
       become: true
@@ -47,6 +59,10 @@
       block:
         - name: Configurar el escritorio
           ansible.builtin.import_tasks: tasks/escritorio.yml
+
+    - name: "Etapa 4/4: Revisando el Bluetooth"
+      ansible.builtin.meta: noop
+      tags: [bluetooth]
 
     - name: Bluetooth
       ansible.builtin.import_tasks: tasks/bluetooth.yml
