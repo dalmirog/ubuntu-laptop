@@ -9,11 +9,13 @@ permissions:
 jobs:
   revisar:
     runs-on: ubuntu-latest
+    container: ubuntu:26.04   # las mismas versiones que la laptop
     steps:
+      - run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ansible ansible-lint git shellcheck
       - uses: actions/checkout@v7
-      - run: pipx install --include-deps ansible-lint
-      - run: ansible-galaxy collection install community.general
-      - run: ansible-lint
+      - run: ansible-lint --offline
       - run: shellcheck instalar.sh scripts/*.sh files/tema-por-hora
 
   publicar:
